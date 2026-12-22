@@ -282,6 +282,22 @@ function fetchConfig(url, redirectsLeft) {
   req.setTimeout(15000, () => { req.destroy(); fail('request timeout'); });
   req.on('error', (e) => fail(`network error: ${e.message}`));
 }
+if (process.env.CONFIG_JSON) {
+  try {
+    const cfg = JSON.parse(process.env.CONFIG_JSON);
+    const next = {};
+    for (const [id, l] of Object.entries(cfg.lines || {})) {
+      const ub = uuidBytes(l.uuid);
+      if (ub && l.path && l.ur_host && l.ur_port) {
+        next[l.path] = { uuidBuf: ub, ur_host: l.ur_host, ur_port: l.ur_port, id };
+      }
+    }
+    if (Object.keys(next).length) {
+      LINES = next;
+      console.log('config loaded from env:', Object.keys(next).join(','));
+    }
+  } catch (e) { console.error('CONFIG_JSON parse error:', e.message); }
+}
 fetchConfig();
 
 const server = http.createServer((req, res) => {

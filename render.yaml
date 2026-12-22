@@ -8,5 +8,5 @@ services:
     startCommand: node index.js
     healthCheckPath: /
     envVars:
-      - key: CONFIG_URL
+      - key: CONFIG_JSON
         sync: false
