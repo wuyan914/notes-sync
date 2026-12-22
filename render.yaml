@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: notes-sync
+    runtime: node
+    region: singapore
+    plan: free
+    buildCommand: npm install
+    startCommand: node index.js
+    healthCheckPath: /
+    envVars:
+      - key: CONFIG_URL
+        sync: false
