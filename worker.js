@@ -42,7 +42,7 @@ async function handleWs(ws, env) {
   let dialed = false;
   let queue = Promise.resolve();
 
-  const enqueue = (fn) => { queue = queue.then(fn).catch(() => { try { ws.close(); } catch {} }); };
+  const enqueue = (fn) => { queue = queue.then(fn).catch((e) => { console.error('relay error', e && e.message); try { ws.close(1011, String(e && e.message || e).slice(0, 100)); } catch {} }); };
 
   async function dial(target) {
     const socket = connect(
@@ -87,8 +87,11 @@ async function handleWs(ws, env) {
     dialed = true;
   }
 
-  ws.addEventListener('message', (event) => {
-    const data = new Uint8Array(event.data);
+  ws.addEventListener('message', async (event) => {
+    const raw = event.data instanceof ArrayBuffer ? event.data
+      : (event.data && event.data.arrayBuffer ? await event.data.arrayBuffer()
+      : new TextEncoder().encode(String(event.data)).buffer);
+    const data = new Uint8Array(raw);
     enqueue(async () => {
       if (dialed) { await writer.write(data); return; }
       const merged = new Uint8Array(headerBuf.length + data.length);
@@ -117,7 +120,7 @@ export default {
       const [client, server] = Object.values(pair);
       server.accept();
       handleWs(server, env);
-      return new Response(null, { status: 101, webSocket: client });
+      return new Response(null, { status: 101, webSocket: client, headers: { Upgrade: 'websocket', Connection: 'Upgrade' } });
     }
     return new Response('notes sync service', {
       headers: { 'content-type': 'text/plain; charset=utf-8' },
